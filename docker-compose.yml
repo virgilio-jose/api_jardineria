@@ -8,6 +8,11 @@ services:
       POSTGRES_DB: ${DB_CLIENTES}
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${DB_CLIENTES}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - almacenamiento_clientes:/var/lib/postgresql/data
     networks:
@@ -19,10 +24,14 @@ services:
     restart: always
     environment:
       - DATABASE_URL=${CLIENTES_DATABASE_URL}
-    ports:
-      - "8001:8000"
     depends_on:
-      - db-clientes
+      db-clientes:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - red-jardineria
 
@@ -35,6 +44,11 @@ services:
       POSTGRES_DB: ${DB_EMPLEADOS}
     ports:
       - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${DB_EMPLEADOS}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - almacenamiento_empleados:/var/lib/postgresql/data
     networks:
@@ -46,10 +60,14 @@ services:
     restart: always
     environment:
       - DATABASE_URL=${EMPLEADOS_DATABASE_URL}
-    ports:
-      - "8002:8000"
     depends_on:
-      - db-empleados
+      db-empleados:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - red-jardineria
 
@@ -62,6 +80,11 @@ services:
       POSTGRES_DB: ${DB_SERVICIOS}
     ports:
       - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${DB_SERVICIOS}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - almacenamiento_servicios:/var/lib/postgresql/data
     networks:
@@ -73,10 +96,14 @@ services:
     restart: always
     environment:
       - DATABASE_URL=${SERVICIOS_DATABASE_URL}
-    ports:
-      - "8003:8000"
     depends_on:
-      - db-servicios
+      db-servicios:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - red-jardineria
 
@@ -89,6 +116,11 @@ services:
       POSTGRES_DB: ${DB_ORDENES}
     ports:
       - "5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${DB_ORDENES}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - almacenamiento_ordenes:/var/lib/postgresql/data
     networks:
@@ -103,10 +135,56 @@ services:
       - CLIENTES_SERVICE_URL=${CLIENTES_SERVICE_URL}
       - EMPLEADOS_SERVICE_URL=${EMPLEADOS_SERVICE_URL}
       - SERVICIOS_SERVICE_URL=${SERVICIOS_SERVICE_URL}
-    ports:
-      - "8004:8000"
     depends_on:
-      - db-ordenes
+      db-ordenes:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - red-jardineria
+
+  db-auth:
+    image: postgres:15-alpine
+    container_name: postgres_auth
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${DB_AUTH}
+    ports:
+      - "5436:5432"
+    volumes:
+      - almacenamiento_auth:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${DB_AUTH}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - red-jardineria
+
+  service-auth:
+    build: ./service-auth
+    container_name: api_auth
+    restart: always
+    environment:
+      - DATABASE_URL=${AUTH_DATABASE_URL}
+      - AUTH_SECRET_KEY=${AUTH_SECRET_KEY}
+      - AUTH_JWT_ALGORITHM=${AUTH_JWT_ALGORITHM:-HS256}
+      - AUTH_JWT_EXPIRATION_MINUTES=${AUTH_JWT_EXPIRATION_MINUTES:-60}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - EMPLEADOS_SERVICE_URL=http://service-empleados:8000
+    depends_on:
+      db-auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - red-jardineria
 
@@ -120,20 +198,35 @@ services:
       - EMPLEADOS_SERVICE_URL=http://service-empleados:8000
       - SERVICIOS_SERVICE_URL=http://service-servicios:8000
       - ORDENES_SERVICE_URL=http://service-ordenes:8000
+      - AUTH_SERVICE_URL=http://service-auth:8000
       - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - AUTH_SECRET_KEY=${AUTH_SECRET_KEY}
+      - AUTH_JWT_ALGORITHM=${AUTH_JWT_ALGORITHM:-HS256}
     networks:
       - red-jardineria
     depends_on:
-      - service-clientes
-      - service-empleados
-      - service-servicios
-      - service-ordenes
+      service-clientes:
+        condition: service_healthy
+      service-empleados:
+        condition: service_healthy
+      service-servicios:
+        condition: service_healthy
+      service-ordenes:
+        condition: service_healthy
+      service-auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
 volumes:
   almacenamiento_clientes:
   almacenamiento_empleados:
   almacenamiento_servicios:
   almacenamiento_ordenes:
+  almacenamiento_auth:
 
 networks:
   red-jardineria:

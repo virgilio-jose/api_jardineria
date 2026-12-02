@@ -1,6 +1,7 @@
 from sqlalchemy import Column, Integer, String
 from .database import Base
 
+# Define cómo se guarda un empleado en la tabla empleados.
 class EmpleadoModel(Base):
     __tablename__ = "empleados"
 

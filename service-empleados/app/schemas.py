@@ -1,9 +1,10 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
+# Campos comunes que puede tener un empleado.
 class EmpleadoBase(BaseModel):
-    nombre: str
-    cargo: str
+    nombre: str = Field(min_length=1, max_length=100)
+    cargo: str = Field(min_length=1, max_length=100)
     telefono: Optional[str] = None
     estado: Optional[str] = "Disponible"
 

@@ -1,6 +1,7 @@
 from sqlalchemy import Column, Integer, String, Boolean
 from .database import Base
 
+# Define cómo se guarda un cliente en la tabla clientes.
 class ClienteModel(Base):
     __tablename__ = "clientes"
 

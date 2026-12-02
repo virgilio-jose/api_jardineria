@@ -1,6 +1,7 @@
 from sqlalchemy import Column, Integer, String, Float, Boolean
 from .database import Base
 
+# Define cómo se guarda un servicio en la tabla servicios.
 class ServicioModel(Base):
     __tablename__ = "servicios"
 

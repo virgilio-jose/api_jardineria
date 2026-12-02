@@ -4,20 +4,42 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema de Jardinería</title>
+  <!-- Estilos rápidos con Tailwind cargado desde CDN. -->
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
   <header class="bg-emerald-700 text-white shadow">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h1 class="text-xl font-bold">🌿 Sistema de Jardinería</h1>
+        <h1 class="text-xl font-bold"> Sistema de Jardinería</h1>
         <p class="text-xs text-emerald-100">Gestión centralizada vía API Gateway</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="accounts-button" class="hidden bg-white text-emerald-700 px-3 py-1.5 rounded-lg text-sm font-medium">
+          Accesos
+        </button>
+      <button id="logout-btn" class="hidden bg-white text-emerald-700 px-3 py-1.5 rounded-lg text-sm font-medium">
+        Cerrar sesión
+      </button>
       </div>
     </div>
   </header>
 
   <main class="max-w-6xl mx-auto px-4 py-6">
-    <!-- Pestañas de los 4 microservicios -->
+    <section id="login-panel" class="hidden max-w-md mx-auto bg-white rounded-xl shadow p-5">
+      <h2 class="text-lg font-semibold mb-4">Iniciar sesión</h2>
+      <form id="login-form" class="space-y-3">
+        <input name="email" type="email" required placeholder="Usuario (correo)" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        <input name="password" type="password" required placeholder="Contraseña" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg font-medium">
+          Entrar
+        </button>
+      </form>
+      <p id="login-error" class="hidden mt-3 text-sm text-red-600"></p>
+    </section>
+
+    <div id="app-panel">
+    <!-- Botones para cambiar entre los datos de cada módulo. -->
     <div class="flex flex-wrap gap-2 mb-6" id="tabs">
       <button data-tab="clientes" class="tab-btn bg-emerald-700 text-white px-4 py-2 rounded-lg font-medium text-sm">
         Clientes
@@ -38,8 +60,9 @@
 
     <!-- Contenido principal -->
     <section id="content-area" class="bg-white rounded-xl shadow p-5"></section>
+    </div>
   </main>
 
-  <script src="/frontend/app.js"></script>
+  <script type="module" src="/frontend/app.js"></script>
 </body>
 </html>
